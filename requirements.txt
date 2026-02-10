@@ -1,0 +1,20 @@
+# 7Star Battery Shop POS - Requirements
+# Python 3.10+ recommended
+
+# Core GUI Framework
+PySide6>=6.5.0
+
+# Database ORM
+SQLAlchemy>=2.0.0
+
+# Windows-specific (for printing)
+pywin32>=306
+
+# Excel Import/Export
+openpyxl>=3.1.0
+
+# PDF Generation (Bills, Statements)
+reportlab>=4.0.0
+
+# Build Executable
+PyInstaller>=6.0.0

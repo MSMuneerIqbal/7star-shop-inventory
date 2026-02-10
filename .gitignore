@@ -1,0 +1,18 @@
+.venv/
+.vscode/
+__pycache__/
+
+# Database
+*.db
+
+# Excel temp files
+~$*.xlsx
+
+# Build output
+build/
+dist/
+*.spec
+
+# PyInstaller
+*.manifest
+*.pdb
