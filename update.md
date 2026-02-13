@@ -17,3 +17,50 @@
    - Updated multi-bill PDF report (`khata_pdf_generator.py`) to show `[DD-MM]` date prefix for each item
    - Updated single bill print (`bill_printer.py`) with new "Date" column showing `DD-MM` format
    - Now you can easily see which product was bought on which day in all reports
+
+4. **Simplified Khata Bill PDF - No Full History** (Feb 11, 2026)
+   - Added "Simple Slip" button in Khata customer dialog (purple button)
+   - New `generate_simple_khata_statement()` function creates SHORT PDF with only:
+     - TOTAL BILL: Rs. X
+     - TOTAL PAID: Rs. Y
+     - PENDING AMOUNT: Rs. Z (highlighted)
+   - Ideal for long-term customers - keeps PDF short (no years of transaction history)
+   - Removed detailed "Previous Pending Dues" table from printed khata bills
+   - Now shows pending invoice numbers inline: `Previous Pending INV(1, 2, 3): Rs. 5,000`
+   - Removed "STATUS: DUE" line from end of khata bills for cleaner output
+
+5. **Production Ready** (Feb 11, 2026)
+   - All Python files compile without errors
+   - All module imports verified
+   - Database structure validated (9 tables)
+   - Ready for multi-shop deployment
+
+6. **Day Book Payment Filter** (Feb 12, 2026)
+   - Added payment method filter dropdown: All, Cash, Card, Online, Khata
+   - Summary shows filtered totals with payment type label
+   - Removed "Net Sales" from summary (only shows Total Sales)
+   - Excel export includes payment filter info
+
+7. **Bill Back Enhancement** (Feb 12, 2026)
+   - Bill Back now ONLY restocks items to inventory
+   - No longer creates Warranty Items record (cleaner workflow)
+   - Items removed from bill history and day book automatically
+   - Works for both regular bills and Khata bills
+
+8. **Warranty PDF Improvements** (Feb 12, 2026)
+   - Header now matches standard bill format (Logo + Shop Name + Title)
+   - All columns have text wrapping (no overlapping phone numbers)
+   - Date column moved to the end of table
+   - Professional consistent look across all reports
+
+9. **User Name in Bills** (Feb 12, 2026)
+   - Added `user_name` field to Bill model
+   - New "User:" input field in bill dialog (defaults to "Admin")
+   - User name displayed on printed invoice (instead of hardcoded "ADMIN")
+   - Database migration auto-adds column to existing bills
+
+10. **Khata Bills Search & Filter** (Feb 12, 2026)
+    - Added search box to search bills by bill number
+    - Added status filter dropdown: All, Due, Partial, Paid
+    - All filters work together (date + search + status)
+    - Clear button resets all filters

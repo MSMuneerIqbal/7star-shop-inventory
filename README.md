@@ -34,21 +34,25 @@ A comprehensive Point of Sale (POS) system for laptop battery shops, built with 
 - **Permanent Customers**: Manage frequent buyers/dealers with stored details (Phone, Address).
 - **Credit Sales**: Create bills directly linked to customer accounts ("Khata" mode).
 - **Invoice Selection**: Add items to existing invoices or create new ones with status icons (✅ Paid, ⏳ Partial, ❌ Due)
+- **Bills Search & Filter**: Search by bill number, filter by status (Due/Partial/Paid)
 - **View Invoice**: See all items in an invoice with "Date Added" column showing when each item was added
 - **Item Date Tracking**: Track which product was bought on which day within an invoice
 - **Ledger Management**: Track Bills (Debit) and Payments (Credit) in a unified ledger.
 - **Balance Tracking**: Real-time "Net Balance" calculation (Green = Clear, Red = Due).
 - **Advance Payment**: Auto-apply advance payments to new invoices, adjust advance to unpaid bills
 - **Statements**: Generate detailed PDF Account Statements for any date range with logo.
+- **Simple Slip**: Quick PDF with only Total Bill, Total Paid, and Pending Amount (no transaction history - ideal for long-term customers)
 - **Bulk Operations**:
   - Bulk Print bills
   - Bulk Report generation for selected bills (with item dates)
 - **Payment History**: Record partial or full payments with descriptions.
 - **PDF/Print with Dates**: All printed bills and PDFs show date column for each item
+- **Clean Bill Output**: Simplified pending summary (just total, no detailed table)
 
 ### 🧾 Billing System
 
 - **New Bill**: Create professional customer bills with multiple items
+- **User Name**: Enter user/salesperson name (shown on invoice)
 - **Battery Products**: Select from inventory with automatic stock deduction
 - **Custom Items**: Add non-battery items (accessories, services, chargers) with custom name, description, and price
 - **Bill Preview**: Preview bill with shop logo and professional formatting before printing
@@ -67,18 +71,17 @@ A comprehensive Point of Sale (POS) system for laptop battery shops, built with 
 #### Day-Book (Sales Audit)
 
 - **Unified Reporting**: Includes BOTH Regular Cash Bills and Khata (Credit) Bills.
+- **Payment Method Filter**: Filter by All, Cash, Card, Online, or Khata payments
 - Date filtering: Today, Yesterday, This Week, This Month, Custom Range
 - Comprehensive metrics:
   - Total bills generated
   - Total items sold
-  - Total sales amount
-  - Total discounts given
-  - Net sales amount
+  - Total sales amount (filtered by payment type)
 - Detailed transaction view with:
   - Bill number, customer details (Name/Phone)
   - Product model, placement
   - Quantity, price, total
-  - Payment method (Cash / Khata Status)
+  - Payment method (Cash / Card / Online / Khata Status)
 - **Excel Export** with logo, colored headers, and professional formatting
 - Delete bill functionality (for regular bills; Khata bills managed in Khata section)
 
@@ -106,11 +109,12 @@ A comprehensive Point of Sale (POS) system for laptop battery shops, built with 
 #### Warranty Items (Bill Back)
 
 - Track returned items under warranty
-- **Bill Back for Walk-in Customers**: Return items from Bill History, restock inventory
+- **Bill Back for Walk-in Customers**: Return items from Bill History, restock inventory only
 - **Bill Back for Khata Customers**: Return items from Khata dialog, restock inventory, deduct from customer dues
 - Record customer details and return reason
 - Manage warranty claims and replacements
-- Automatic audit trail for all returns
+- Professional PDF export with consistent header layout
+- Text wrapping in all columns (no overlapping data)
 
 ### 📥 Excel Import System
 
@@ -966,6 +970,17 @@ DATABASE_URL = "sqlite:///your_database.db"
 
 ---
 
+## PostgreSQL Cloud Migration
+
+For deploying this app across multiple shops with centralized data, see **[migrate_postgre.md](migrate_postgre.md)** which covers:
+
+- Migrating from SQLite to PostgreSQL cloud database
+- Multi-shop POS setup with centralized data
+- Building an admin panel for analytics and visualization
+- Hybrid offline/online mode with automatic sync
+
+---
+
 ## License
 
 Private software developed for **7 Star Battery Shop**.
@@ -977,7 +992,7 @@ All rights reserved.
 
 **Developed for**: 7 Star Battery Shop
 **Technology**: Python, PySide6, SQLAlchemy, reportlab, openpyxl
-**Version**: 2.0
+**Version**: 2.3
 **Last Updated**: February 2026
 
 ---
