@@ -8,7 +8,7 @@ from PySide6.QtWidgets import (
 from PySide6.QtGui import QFont, QColor
 from PySide6.QtCore import Qt
 from database.db import SessionLocal
-from database.models import Product, Stock
+from database.models import Product, Stock, ProductHistory
 from sqlalchemy.orm import joinedload
 from datetime import datetime
 import os
@@ -60,15 +60,19 @@ class StockInReportDialog(QDialog):
         
         # Stock Table
         self.table = QTableWidget()
-        self.table.setColumnCount(8)
+        self.table.setColumnCount(9)
         self.table.setHorizontalHeaderLabels([
-            "ID", "Model", "Brand", "Type", "Placement", "Qty", "Price", "Stock Value"
+            "ID", "Model", "Brand", "Type", "Placement", "Qty", "Price", "Stock Value", "📋"
         ])
         self.table.setColumnHidden(0, True)  # Hide ID
-        self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        header = self.table.horizontalHeader()
+        for i in range(8):
+            header.setSectionResizeMode(i, QHeaderView.ResizeMode.Stretch)
+        header.setSectionResizeMode(8, QHeaderView.ResizeMode.ResizeToContents)
         self.table.setFont(QFont("Segoe UI", 10))
         self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self.table.setAlternatingRowColors(True)
+        self.table.cellClicked.connect(self.on_cell_clicked)
         layout.addWidget(self.table)
         
         # Buttons
@@ -136,6 +140,12 @@ class StockInReportDialog(QDialog):
             value_item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
             value_item.setForeground(QColor(0, 128, 0))
             self.table.setItem(row_idx, 7, value_item)
+
+            # History button
+            history_item = QTableWidgetItem("📋")
+            history_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
+            history_item.setToolTip("Click to view update history")
+            self.table.setItem(row_idx, 8, history_item)
         
         # Update summary
         self.total_products_label.setText(f"Total Products: {total_products}")
@@ -169,6 +179,73 @@ class StockInReportDialog(QDialog):
             })
 
         db.close()
+
+    def on_cell_clicked(self, row, column):
+        """Handle click on history column"""
+        if column == 8:  # History column
+            id_item = self.table.item(row, 0)
+            model_item = self.table.item(row, 1)
+            if id_item:
+                self.show_history(int(id_item.text()), model_item.text() if model_item else "")
+
+    def show_history(self, product_id, product_name):
+        """Show product update history in a popup"""
+        db = SessionLocal()
+        try:
+            history = db.query(ProductHistory).filter_by(
+                product_id=product_id
+            ).order_by(ProductHistory.timestamp.desc()).all()
+
+            if not history:
+                QMessageBox.information(self, "History", f"No history found for '{product_name}'.")
+                return
+
+            # Create history dialog
+            dialog = QDialog(self)
+            dialog.setWindowTitle(f"📋 History: {product_name}")
+            dialog.setMinimumSize(600, 400)
+            dlayout = QVBoxLayout()
+
+            title = QLabel(f"📋 Update History: {product_name}")
+            title.setFont(QFont("Segoe UI", 14, QFont.Weight.Bold))
+            title.setStyleSheet("color: #1a237e;")
+            dlayout.addWidget(title)
+
+            htable = QTableWidget()
+            htable.setColumnCount(3)
+            htable.setHorizontalHeaderLabels(["Date/Time", "Action", "Details"])
+            htable.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+            htable.setFont(QFont("Segoe UI", 10))
+            htable.setAlternatingRowColors(True)
+            htable.setRowCount(len(history))
+
+            for i, h in enumerate(history):
+                ts = h.timestamp.strftime("%d-%m-%Y %H:%M") if h.timestamp else ""
+                htable.setItem(i, 0, QTableWidgetItem(ts))
+
+                action_item = QTableWidgetItem(h.action)
+                action_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
+                if h.action == "Added":
+                    action_item.setForeground(QColor(40, 167, 69))
+                elif h.action == "Updated":
+                    action_item.setForeground(QColor(13, 110, 253))
+                elif h.action == "Stock Added":
+                    action_item.setForeground(QColor(230, 81, 0))
+                htable.setItem(i, 1, action_item)
+
+                htable.setItem(i, 2, QTableWidgetItem(h.details or ""))
+
+            dlayout.addWidget(htable)
+
+            btn_close = QPushButton("✕ Close")
+            btn_close.clicked.connect(dialog.close)
+            dlayout.addWidget(btn_close)
+
+            dialog.setLayout(dlayout)
+            dialog.exec()
+
+        finally:
+            db.close()
     
     def export_to_excel(self):
         """Export stock-in report to Excel"""
@@ -199,6 +276,7 @@ class StockInReportDialog(QDialog):
             wb = openpyxl.Workbook()
             ws = wb.active
             ws.title = "Stock-In Report"
+            db2 = SessionLocal()  # separate session for history export
             
             # Styles
             header_font = Font(bold=True, size=14, color="FFFFFF")
@@ -306,6 +384,34 @@ class StockInReportDialog(QDialog):
             ws.column_dimensions['H'].width = 12
             
             wb.save(file_path)
+
+            # Add history sheet
+            try:
+                all_history = db2.query(ProductHistory).order_by(ProductHistory.timestamp.desc()).all()
+                if all_history:
+                    ws2 = wb.create_sheet("Product History")
+                    hist_headers = ["Product", "Action", "Details", "Date/Time"]
+                    for col, h in enumerate(hist_headers, 1):
+                        cell = ws2.cell(row=1, column=col, value=h)
+                        cell.font = header_font
+                        cell.fill = header_fill
+                        cell.alignment = Alignment(horizontal='center')
+                    for r, hist in enumerate(all_history, 2):
+                        prod = db2.query(Product).filter_by(id=hist.product_id).first()
+                        ws2.cell(row=r, column=1, value=prod.model if prod else str(hist.product_id))
+                        ws2.cell(row=r, column=2, value=hist.action)
+                        ws2.cell(row=r, column=3, value=hist.details or '')
+                        ws2.cell(row=r, column=4, value=hist.timestamp.strftime('%d-%m-%Y %H:%M') if hist.timestamp else '')
+                    ws2.column_dimensions['A'].width = 20
+                    ws2.column_dimensions['B'].width = 15
+                    ws2.column_dimensions['C'].width = 50
+                    ws2.column_dimensions['D'].width = 18
+                    wb.save(file_path)
+            except Exception:
+                pass  # History sheet is optional
+            finally:
+                db2.close()
+
             QMessageBox.information(self, "Success", f"Report exported successfully!\n{file_path}")
             
             # Open the file

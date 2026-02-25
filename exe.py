@@ -1,5 +1,5 @@
 """ 
-Build Script for 7Star Battery Shop POS v2.4
+Build Script for 7Star Battery Shop POS v2.5
 Creates a standalone executable using PyInstaller (--onedir mode)
 
 Usage:
@@ -13,7 +13,7 @@ This will create a 'dist/7StarBatteryShop' folder containing:
     - khata_statements/ folder (for khata PDF statements)
     - All required DLLs and dependencies
 
-Version: 2.4 (February 12, 2026)
+Version: 2.5 (February 25, 2026)
 Changes:
     - Day Book payment method filter (Cash, Card, Online, Khata)
     - Bill Back only restocks (no warranty record created)
@@ -45,7 +45,7 @@ def build_exe():
     build_dir = os.path.join(base_dir, "build")
 
     print("=" * 60)
-    print("  7Star Battery Shop - EXE Builder v2.4")
+    print("  7Star Battery Shop - EXE Builder v2.5")
     print("=" * 60)
 
     # Clean old builds
@@ -147,6 +147,7 @@ def build_exe():
         "--hidden-import=windows.customer_khata_dialog",
         "--hidden-import=windows.permanent_customer_dialog",
         "--hidden-import=windows.khata_pdf_generator",
+        "--hidden-import=windows.expenses_dialog",
 
         # Hidden imports - Database
         "--hidden-import=database",

@@ -64,3 +64,28 @@
     - Added status filter dropdown: All, Due, Partial, Paid
     - All filters work together (date + search + status)
     - Clear button resets all filters
+
+11. **Daily Expenses Tracker** (Feb 25, 2026)
+    - New "💰 Expenses" button on homepage
+    - Full expense management: Add, Update (double-click), Delete expenses
+    - Each expense has Date, Description, and Amount
+    - Search expenses by date range and description
+    - Generate professional PDF expense report (A5 format)
+    - Summary shows total expenses and count
+
+12. **Product Update History** (Feb 25, 2026)
+    - New `ProductHistory` model tracks all product add/update actions
+    - History logged automatically when adding new stock or updating existing products
+    - Tracks: model, brand, type, placement, price, and quantity changes
+    - Stock-In Report now has 📋 History column — click to view product change log
+    - Excel export includes "Product History" as a second sheet
+
+13. **Searchable Khata Customer Dropdown** (Feb 25, 2026)
+    - Khata customer dropdown in "New Bill" dialog is now searchable
+    - Type customer name to filter/search with autocomplete
+    - Case-insensitive matching with partial name support (MatchContains)
+
+14. **Real-time Search on Homepage** (Feb 25, 2026)
+    - Search bar now filters products instantly as you type
+    - No need to click a search button — removed search button
+    - Searches across model, brand, type, placement, and location

@@ -161,3 +161,31 @@ class KhataPayment(Base):
     customer = relationship("PermanentCustomer", back_populates="payments")
     invoice = relationship("KhataBill", back_populates="payments")
 
+
+# ============== EXPENSE SYSTEM ==============
+
+class Expense(Base):
+    """Daily shop expenses"""
+    __tablename__ = "expenses"
+
+    id = Column(Integer, primary_key=True)
+    date = Column(DateTime, nullable=False)
+    description = Column(String(300), nullable=False)
+    amount = Column(Float, nullable=False, default=0)
+    created_date = Column(DateTime, default=datetime.now)
+
+
+# ============== PRODUCT HISTORY ==============
+
+class ProductHistory(Base):
+    """History log for product add/update actions"""
+    __tablename__ = "product_history"
+
+    id = Column(Integer, primary_key=True)
+    product_id = Column(Integer, ForeignKey('products.id'), nullable=False)
+    action = Column(String(50), nullable=False)  # "Added", "Updated"
+    details = Column(String(500))  # Human-readable summary of change
+    timestamp = Column(DateTime, default=datetime.now)
+
+    product = relationship("Product")
+

@@ -67,3 +67,34 @@ def run_migrations():
                 print("Migration: Added user_name to bills")
             except Exception as e:
                 print(f"Migration warning: {e}")
+
+        # Create expenses table if not exists
+        try:
+            conn.execute(text("""
+                CREATE TABLE IF NOT EXISTS expenses (
+                    id INTEGER PRIMARY KEY,
+                    date DATETIME NOT NULL,
+                    description VARCHAR(300) NOT NULL,
+                    amount FLOAT NOT NULL DEFAULT 0,
+                    created_date DATETIME
+                )
+            """))
+            conn.commit()
+        except Exception as e:
+            print(f"Migration warning (expenses): {e}")
+
+        # Create product_history table if not exists
+        try:
+            conn.execute(text("""
+                CREATE TABLE IF NOT EXISTS product_history (
+                    id INTEGER PRIMARY KEY,
+                    product_id INTEGER NOT NULL,
+                    action VARCHAR(50) NOT NULL,
+                    details VARCHAR(500),
+                    timestamp DATETIME,
+                    FOREIGN KEY (product_id) REFERENCES products(id)
+                )
+            """))
+            conn.commit()
+        except Exception as e:
+            print(f"Migration warning (product_history): {e}")

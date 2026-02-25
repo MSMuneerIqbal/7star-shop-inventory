@@ -8,7 +8,7 @@ from PySide6.QtWidgets import (
 from PySide6.QtGui import QFont, QColor, QIcon, QPixmap
 from PySide6.QtCore import Qt
 from database.db import SessionLocal
-from database.models import Product, Stock, Bill, BillItem
+from database.models import Product, Stock, Bill, BillItem, ProductHistory
 from sqlalchemy.orm import joinedload
 from datetime import datetime
 from windows.excel_import_dialog import ExcelImportDialog
@@ -20,7 +20,7 @@ class MainWindow(QWidget):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("Seven Star - POS System")
-        self.resize(960, 650)
+        self.setWindowState(Qt.WindowMaximized)
         self.cart_items = []  # Items to be billed
         
         main_layout = QVBoxLayout()
@@ -118,6 +118,11 @@ class MainWindow(QWidget):
         btn_stock_out.clicked.connect(self.show_day_book)
         btn_layout.addWidget(btn_stock_out)
 
+        btn_expenses = QPushButton("💰 Expenses")
+        btn_expenses.setStyleSheet("background: #e65100; font-weight: bold;")
+        btn_expenses.clicked.connect(self.show_expenses)
+        btn_layout.addWidget(btn_expenses)
+
         btn_import = QPushButton("📥 Import Excel")
         btn_import.setStyleSheet("background: #6c757d; font-weight: bold;")
         btn_import.clicked.connect(self.open_excel_import)
@@ -152,16 +157,12 @@ class MainWindow(QWidget):
 
         main_layout.addLayout(filter_layout)
 
-        # Search Bar
+        # Search Bar (real-time search)
         search_layout = QHBoxLayout()
         self.search_input = QLineEdit()
-        self.search_input.setPlaceholderText("Search by model, brand, type, or placement...")
-        self.search_input.returnPressed.connect(self.load_data)
+        self.search_input.setPlaceholderText("🔍 Search by model, brand, type, or placement...")
+        self.search_input.textChanged.connect(self.load_data)
         search_layout.addWidget(self.search_input)
-
-        btn_search = QPushButton("🔍 Search")
-        btn_search.clicked.connect(self.load_data)
-        search_layout.addWidget(btn_search)
 
         btn_refresh = QPushButton("🔄 Refresh")
         btn_refresh.clicked.connect(self.refresh_data)
@@ -448,6 +449,12 @@ class MainWindow(QWidget):
         dialog.exec()
         self.load_data()  # Refresh in case stock was changed if any logic added there
 
+    def show_expenses(self):
+        """Show expenses management dialog"""
+        from windows.expenses_dialog import ExpensesDialog
+        dialog = ExpensesDialog(self)
+        dialog.exec()
+
     def open_excel_import(self):
         """Open Excel import dialog"""
         dialog = ExcelImportDialog(self)
@@ -554,6 +561,15 @@ class AddStockDialog(QDialog):
                     stock.low_stock_threshold = threshold
                     stock.last_updated = datetime.now()
 
+                    # Log history
+                    history = ProductHistory(
+                        product_id=existing_product.id,
+                        action="Stock Added",
+                        details=f"Qty: {old_qty} → {stock.quantity} (+{quantity}), Price: Rs.{price:,.0f}",
+                        timestamp=datetime.now()
+                    )
+                    db.add(history)
+
                     db.commit()
                     QMessageBox.information(
                         self,
@@ -572,6 +588,14 @@ class AddStockDialog(QDialog):
                         low_stock_threshold=threshold
                     )
                     db.add(stock)
+                    # Log history
+                    history = ProductHistory(
+                        product_id=existing_product.id,
+                        action="Stock Created",
+                        details=f"Qty: {quantity}, Price: Rs.{price:,.0f}",
+                        timestamp=datetime.now()
+                    )
+                    db.add(history)
                     db.commit()
                     QMessageBox.information(self, "Success", "Stock updated successfully!")
             else:
@@ -595,6 +619,15 @@ class AddStockDialog(QDialog):
                     low_stock_threshold=threshold
                 )
                 db.add(stock)
+
+                # Log history
+                history = ProductHistory(
+                    product_id=product.id,
+                    action="Added",
+                    details=f"New product: {model} ({brand}), Qty: {quantity}, Price: Rs.{price:,.0f}",
+                    timestamp=datetime.now()
+                )
+                db.add(history)
                 db.commit()
 
                 QMessageBox.information(self, "Success", "New product added successfully!")
@@ -727,23 +760,54 @@ class UpdateStockDialog(QDialog):
         product = db.query(Product).filter_by(id=self.product_id).first()
         stock = db.query(Stock).filter_by(product_id=self.product_id).first()
         
+        # Track changes for history
+        changes = []
+        if product.model != model:
+            changes.append(f"Model: {product.model} → {model}")
+        new_brand = self.brand_input.text().strip()
+        if product.brand != new_brand:
+            changes.append(f"Brand: {product.brand} → {new_brand}")
+        new_type = self.type_combo.currentText()
+        if product.type != new_type:
+            changes.append(f"Type: {product.type} → {new_type}")
+        new_placement = self.placement_combo.currentText()
+        if product.placement != new_placement:
+            changes.append(f"Placement: {product.placement} → {new_placement}")
+        new_price = self.price_input.value()
+        if product.price != new_price:
+            changes.append(f"Price: Rs.{product.price:,.0f} → Rs.{new_price:,.0f}")
+        old_qty = stock.quantity if stock else 0
+        new_qty = self.qty_input.value()
+        if old_qty != new_qty:
+            changes.append(f"Qty: {old_qty} → {new_qty}")
+        
         product.model = model
-        product.brand = self.brand_input.text().strip()
-        product.type = self.type_combo.currentText()
-        product.placement = self.placement_combo.currentText()
+        product.brand = new_brand
+        product.type = new_type
+        product.placement = new_placement
         product.location = self.location_input.text().strip()
-        product.price = self.price_input.value()
+        product.price = new_price
         
         if stock:
-            stock.quantity = self.qty_input.value()
+            stock.quantity = new_qty
             stock.low_stock_threshold = self.threshold_input.value()
         else:
             stock = Stock(
                 product_id=product.id,
-                quantity=self.qty_input.value(),
+                quantity=new_qty,
                 low_stock_threshold=self.threshold_input.value()
             )
             db.add(stock)
+        
+        # Log history if there were changes
+        if changes:
+            history = ProductHistory(
+                product_id=self.product_id,
+                action="Updated",
+                details=", ".join(changes),
+                timestamp=datetime.now()
+            )
+            db.add(history)
         
         db.commit()
         db.close()

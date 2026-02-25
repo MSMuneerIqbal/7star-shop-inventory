@@ -3,7 +3,7 @@ import sys
 from PySide6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QPushButton, QTableWidget, QTableWidgetItem,
     QLabel, QLineEdit, QSpinBox, QDoubleSpinBox, QMessageBox, QHeaderView,
-    QComboBox, QFormLayout, QGroupBox, QCheckBox
+    QComboBox, QFormLayout, QGroupBox, QCheckBox, QCompleter
 )
 from PySide6.QtGui import QFont
 from PySide6.QtCore import Qt
@@ -67,6 +67,8 @@ class BillDialog(QDialog):
         
         khata_combo_row = QHBoxLayout()
         self.khata_customer_combo = QComboBox()
+        self.khata_customer_combo.setEditable(True)
+        self.khata_customer_combo.setInsertPolicy(QComboBox.NoInsert)
         self.khata_customer_combo.setMinimumHeight(35)
         self.khata_customer_combo.setStyleSheet("""
             QComboBox {
@@ -261,31 +263,29 @@ class BillDialog(QDialog):
         db = SessionLocal()
         try:
             customers = db.query(PermanentCustomer).all()
-            print(f"DEBUG: Found {len(customers)} customers in DB")
             
-            # Temporary: Force Enable to check visibility
             self.khata_customer_combo.setEnabled(True)
             
             self.khata_customer_combo.clear()
-            self.khata_customer_combo.addItem("-- Select Permanent Customer --", None)
+            self.khata_customer_combo.addItem("", None)
+            self.khata_customer_combo.lineEdit().setPlaceholderText("Search customer...")
             
-            if not customers:
-                self.khata_customer_combo.addItem("No customers found", None)
-                print("DEBUG: List empty")
-            
+            customer_names = []
             for c in customers:
                 display_text = f"{c.name} ({c.phone})"
-                print(f"DEBUG: Adding item: {display_text}")
                 self.khata_customer_combo.addItem(display_text, c.id)
-                
-            # Force stylesheet again here to be sure
+                customer_names.append(display_text)
+            
+            # Setup completer for search
+            completer = QCompleter(customer_names)
+            completer.setCaseSensitivity(Qt.CaseInsensitive)
+            completer.setFilterMode(Qt.MatchContains)
+            self.khata_customer_combo.setCompleter(completer)
+            
             self.khata_customer_combo.setStyleSheet("""
                 QComboBox { color: black; background: white; padding: 5px; border: 1px solid #999; }
                 QComboBox QAbstractItemView { color: black; background: white; selection-background-color: #0078d7; }
             """)
-            
-            # Popup to confirm to user
-            # QMessageBox.information(self, "Debug", f"Loaded {len(customers)} customers!\nCheck the dropdown now.")
             
         except Exception as e:
             print(f"ERROR loading customers: {e}")
